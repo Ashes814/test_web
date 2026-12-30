@@ -22,11 +22,14 @@
     .font-serif-display { font-family: 'Newsreader', Georgia, serif; }
     .page-slide {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 64px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 68px 24px 76px;
+      padding: 64px 24px 20px;
       opacity: 0;
       transform: translateX(28px) scale(0.985);
       pointer-events: none;
@@ -39,8 +42,9 @@
       pointer-events: auto;
     }
     .page-slide:not(#page-0) {
-      padding-top: 28px;
-      padding-bottom: 72px;
+      top: 44px;
+      padding-top: 16px;
+      padding-bottom: 18px;
     }
     @media (min-width: 1024px) {
       .split-equal-grid {
@@ -199,6 +203,15 @@
     </div>
   </header>
 
+
+  <!-- MINIMAL SECTION TITLE BAR (PAGES 2-6 ONLY — NO TABS) -->
+  <div id="section-header" class="fixed top-0 left-0 right-0 z-30 h-11 px-4 sm:px-6 hidden items-center justify-between border-b border-white/10 bg-slate-950/55 backdrop-blur-md pointer-events-none">
+    <div class="flex items-center gap-2 text-xs font-bold text-slate-200 tracking-wide">
+      <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
+      <span id="section-header-title">Section 1 · Introduction</span>
+    </div>
+    <span id="section-header-page" class="text-[11px] font-bold text-slate-400">2 / 6</span>
+  </div>
   <!-- ==================== PAGE 1: COVER / ABSTRACT ==================== -->
   <section id="page-0" class="page-slide dark active">
     <div class="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
@@ -1111,7 +1124,7 @@
   </section>
 
   <!-- BOTTOM FLOATING PAGE CONTROLS -->
-  <footer class="fixed bottom-3 left-0 right-0 z-30 flex items-center justify-center px-4 pointer-events-none">
+  <footer class="fixed bottom-0 left-0 right-0 h-16 z-30 flex items-center justify-center px-4 bg-slate-950/60 backdrop-blur-md border-t border-white/10 pointer-events-none">
     <div class="pointer-events-auto flex items-center gap-3 px-2 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-slate-900/12 shadow-md">
       <button id="btn-prev" class="w-8 h-8 rounded-full hover:bg-slate-900/10 flex items-center justify-center text-slate-800 transition" title="Previous page (←)">
         <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -1124,6 +1137,14 @@
   </footer>
 
   <script>
+    const SECTION_TITLES = [
+      '',
+      'Section 1 · Introduction',
+      'Section 2 · Segmented Tourism Geography',
+      'Section 3 · Social Media Data & AI',
+      'Section 4 · Evolving GIS Representations',
+      'Section 5 · Concluding Remarks'
+    ];
     const PAGES = [
       { label: 'Overview',     short: 'Abstract' },
       { label: 'Big ‘Vs’',     short: 'Sec 1' },
@@ -1173,7 +1194,19 @@
       });
       document.getElementById('hdr-page').textContent = `${curPage + 1} / ${PAGES.length}`;
       const hdr = document.getElementById('main-header');
+      const secHdr = document.getElementById('section-header');
       if (hdr) hdr.style.display = curPage === 0 ? 'flex' : 'none';
+      if (secHdr) {
+        if (curPage === 0) {
+          secHdr.classList.add('hidden');
+          secHdr.classList.remove('flex');
+        } else {
+          secHdr.classList.remove('hidden');
+          secHdr.classList.add('flex');
+          document.getElementById('section-header-title').textContent = SECTION_TITLES[curPage] || '';
+          document.getElementById('section-header-page').textContent = `${curPage + 1} / ${PAGES.length}`;
+        }
+      }
       renderNavAndDots();
           }
 
