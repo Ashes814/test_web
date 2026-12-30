@@ -4,3 +4,5 @@ deployment:
     - export DEPLOYPATH=/home3/rozgflte/public_html/
     - /bin/cp -R dist/index.html $DEPLOYPATH
     - /bin/cp -R dist/assets $DEPLOYPATH
+    - /bin/mkdir -p $DEPLOYPATH/interactive
+    - /bin/cp -R dist/interactive/. $DEPLOYPATH/interactive/
