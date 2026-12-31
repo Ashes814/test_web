@@ -167,7 +167,48 @@
     .page-slide:not(#page-0) .text-violet-800, .page-slide:not(#page-0) .text-violet-700 { color: #c4b5fd !important; }
 
     /* Crisp white stage inside dark right-side panel so SVGs remain vivid & legible */
-    .svg-stage-bg > svg { max-height: 100%; max-width: 100%; height: 100% !important; width: auto !important; }
+    /* Mobile-first SVG stage sizing (prevents 0px collapse when parent height is auto) */
+    .svg-stage-bg {
+      min-height: 220px;
+      width: 100%;
+    }
+    .svg-stage-bg > svg {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      max-height: 250px;
+    }
+    #volume-world-map {
+      width: 100%;
+      height: auto;
+      min-height: 175px;
+    }
+    @media (max-width: 1023px) {
+      .page-slide {
+        justify-content: flex-start;
+        padding: 16px 16px 32px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .split-equal-grid > aside {
+        height: auto !important;
+        overflow: visible !important;
+      }
+    }
+    @media (min-width: 1024px) {
+      .svg-stage-bg {
+        min-height: 0;
+      }
+      .svg-stage-bg > svg {
+        max-height: 100%;
+        max-width: 100%;
+        height: 100% !important;
+        width: auto !important;
+      }
+      #volume-world-map {
+        min-height: 0;
+        height: 100%;
+      }
+    }
     /* Restore crisp dark ink inside white .svg-stage-bg (Volume world map pills & legend) */
     .page-slide:not(#page-0) .svg-stage-bg .text-slate-900,
     .page-slide:not(#page-0) .svg-stage-bg .text-slate-800 { color: #0f172a !important; }
@@ -1172,6 +1213,7 @@
       curPage = Math.max(0, Math.min(PAGES.length - 1, idx));
       document.querySelectorAll('.page-slide').forEach((el, i) => {
         el.classList.toggle('active', i === curPage);
+        if (i === curPage) el.scrollTop = 0;
       });
       const topBar = document.getElementById('unified-top-nav');
       const PAGE_NAV_BG = [
