@@ -6,6 +6,8 @@
   <title>Big Data &amp; GIS for Tourism Geography — Xu (2026)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,600;6..72,700&display=swap" rel="stylesheet" />
@@ -22,14 +24,14 @@
     .font-serif-display { font-family: 'Newsreader', Georgia, serif; }
     .page-slide {
       position: absolute;
-      top: 0;
+      top: 48px;
       left: 0;
       right: 0;
-      bottom: 64px;
+      bottom: 0;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 64px 24px 20px;
+      padding: 14px 24px 18px;
       opacity: 0;
       transform: translateX(28px) scale(0.985);
       pointer-events: none;
@@ -41,14 +43,13 @@
       transform: translateX(0) scale(1);
       pointer-events: auto;
     }
-    .page-slide:not(#page-0) {
-      top: 44px;
-      padding-top: 16px;
-      padding-bottom: 18px;
-    }
     @media (min-width: 1024px) {
+      .page-slide {
+        overflow: hidden;
+        padding: 12px 28px 16px;
+      }
       .split-equal-grid {
-        height: 560px;
+        height: clamp(400px, calc(100vh - 140px), 540px);
       }
       .split-equal-grid > div,
       .split-equal-grid > aside {
@@ -166,6 +167,15 @@
     .page-slide:not(#page-0) .text-violet-800, .page-slide:not(#page-0) .text-violet-700 { color: #c4b5fd !important; }
 
     /* Crisp white stage inside dark right-side panel so SVGs remain vivid & legible */
+    .svg-stage-bg > svg { max-height: 100%; max-width: 100%; height: 100% !important; width: auto !important; }
+    /* Restore crisp dark ink inside white .svg-stage-bg (Volume world map pills & legend) */
+    .page-slide:not(#page-0) .svg-stage-bg .text-slate-900,
+    .page-slide:not(#page-0) .svg-stage-bg .text-slate-800 { color: #0f172a !important; }
+    .page-slide:not(#page-0) .svg-stage-bg .text-slate-600 { color: #1e293b !important; }
+    .page-slide:not(#page-0) .svg-stage-bg .text-slate-700 { color: #0f172a !important; }
+    .page-slide:not(#page-0) .svg-stage-bg .text-teal-800  { color: #115e59 !important; }
+    .page-slide:not(#page-0) .svg-stage-bg .text-sky-800   { color: #075985 !important; }
+    .page-slide:not(#page-0) .svg-stage-bg .text-amber-800 { color: #92400e !important; }
     .svg-stage-bg {
       background: #f8fafc !important;
       border-radius: 18px;
@@ -175,50 +185,40 @@
     .page-slide:not(#page-0) .border-slate-100 { border-color: rgba(255, 255, 255, 0.14) !important; }
     .page-slide:not(#page-0) .text-slate-400 { color: #94a3b8 !important; }
 
-    /* Subtle dark floating bottom pager matching Page 1 */
-    footer > div {
-      background: rgba(15, 23, 42, 0.82) !important;
-      border-color: rgba(255, 255, 255, 0.16) !important;
-    }
-    footer #btn-prev { color: #e2e8f0 !important; }
-    footer #btn-prev:hover { background: rgba(255, 255, 255, 0.12) !important; }
-    footer #btn-next { background: #fbbf24 !important; color: #0f172a !important; }
-    footer #btn-next:hover { background: #fcd34d !important; }
+
   </style>
 </head>
 <body>
 
-  <!-- TOP MINIMAL HEADER -->
-  <header id="main-header" class="fixed top-0 left-0 right-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between pointer-events-none transition-opacity duration-200">
-    <div id="hdr-brand" class="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur-md border border-slate-900/10 shadow-sm">
-      <i data-lucide="compass" class="w-4 h-4 text-amber-700"></i>
-      <span class="text-xs font-bold tracking-tight text-slate-900">TG Commentary · Xu (2026)</span>
+  <!-- UNIFIED THEME-MATCHED TOP NAVIGATION BAR (ALL PAGES) -->
+  <header id="unified-top-nav" class="fixed top-0 left-0 right-0 z-30 h-12 px-4 sm:px-6 flex items-center justify-between border-b border-white/10 backdrop-blur-md transition-colors duration-300" style="background: rgba(15, 23, 42, 0.55);">
+    <div id="sec-title-wrap" class="flex items-center gap-2 text-sm sm:text-[15px] font-bold text-white tracking-wide min-w-0 flex-1">
+      <i id="sec-title-icon" data-lucide="book-open" class="w-4 h-4 text-amber-400 shrink-0 hidden"></i>
+      <span id="section-header-title" class="truncate"></span>
     </div>
 
-    <!-- Section Chips -->
-    <nav id="top-nav" class="pointer-events-auto hidden md:flex items-center gap-1 p-1 rounded-full bg-white/85 backdrop-blur-md border border-slate-900/10 shadow-sm"></nav>
+    <div class="flex items-center gap-2.5 px-2 py-1 rounded-full bg-slate-950/35 border border-white/15 shrink-0">
+      <button id="btn-prev" type="button" class="w-7 h-7 rounded-full text-slate-200 hover:bg-white/15 flex items-center justify-center transition cursor-pointer" title="Previous page (←)">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+      <div id="page-dots" class="flex items-center gap-1.5 px-1"></div>
+      <button id="btn-next" type="button" class="w-7 h-7 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center transition cursor-pointer" title="Next page (→)">
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </div>
 
-    <div id="hdr-page" class="pointer-events-auto px-3 py-1.5 rounded-full bg-white/85 backdrop-blur-md border border-slate-900/10 shadow-sm text-xs font-bold text-slate-700">
-      1 / 6
+    <div class="flex items-center justify-end flex-1">
+      <span id="section-header-page" class="text-[11px] font-bold text-slate-300 tabular-nums">1 / 6</span>
     </div>
   </header>
 
-
-  <!-- MINIMAL SECTION TITLE BAR (PAGES 2-6 ONLY — NO TABS) -->
-  <div id="section-header" class="fixed top-0 left-0 right-0 z-30 h-11 px-4 sm:px-6 hidden items-center justify-between border-b border-white/10 bg-slate-950/55 backdrop-blur-md pointer-events-none">
-    <div class="flex items-center gap-2 text-xs font-bold text-slate-200 tracking-wide">
-      <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
-      <span id="section-header-title">Section 1 · Introduction</span>
-    </div>
-    <span id="section-header-page" class="text-[11px] font-bold text-slate-400">2 / 6</span>
-  </div>
   <!-- ==================== PAGE 1: COVER / ABSTRACT ==================== -->
   <section id="page-0" class="page-slide dark active">
     <div class="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
       <!-- Left Editorial Hero -->
       <div class="lg:col-span-7 flex flex-col items-start">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-amber-300 text-[11px] font-bold uppercase tracking-widest mb-5">
-          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+          <i data-lucide="compass" class="w-4 h-4"></i>
           Tourism Geographies · Commentary (2026)
         </div>
 
@@ -226,15 +226,16 @@
           Big Data &amp; GIS for Tourism Geography
         </h1>
         <p class="text-slate-300 text-base sm:text-lg mt-4 max-w-xl leading-relaxed">
-          A reflection amid global change, individualized travel, and generative AI.
+          A reflection amid global change, individualized travel, and the rise of AI.
         </p>
 
         <!-- Highlighted Author & Affiliation -->
         <div class="mt-6 pl-4 border-l-2 border-amber-400">
           <div class="text-lg font-bold text-white leading-tight">Yang Xu</div>
-          <div class="text-xs sm:text-[13px] text-slate-300 mt-1 leading-snug max-w-lg">
-            Department of Land Surveying and Geospatial Science &amp; Research Centre for Digital Transformation of Tourism,<br class="hidden sm:inline" />
-            The Hong Kong Polytechnic University, Hong Kong, China
+          <div class="text-xs sm:text-[13px] text-slate-300 mt-1.5 space-y-0.5 leading-snug max-w-xl">
+            <div>Department of Land Surveying and Geospatial Science</div>
+            <div>Research Centre for Digital Transformation of Tourism</div>
+            <div class="text-slate-400">The Hong Kong Polytechnic University, Hong Kong, China</div>
           </div>
         </div>
 
@@ -248,6 +249,10 @@
             <i data-lucide="external-link" class="w-4 h-4 text-teal-300"></i>
             <span>Read Original Paper (DOI)</span>
           </a>
+          <button id="btn-open-abstract" type="button" class="px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition cursor-pointer">
+            <i data-lucide="file-text" class="w-4 h-4 text-amber-300"></i>
+            <span>Abstract</span>
+          </button>
         </div>
       </div>
 
@@ -326,16 +331,10 @@
   <!-- ==================== PAGE 2: INTRODUCTION ==================== -->
   <section id="page-1" class="page-slide warm">
     <div class="max-w-6xl w-full mx-auto flex flex-col gap-3">
-      <!-- Header -->
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <span class="px-2.5 py-1 rounded-full bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest">Section 1 · Introduction</span>
-          <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5">Operationalizing Big Data Amid Global Change</h2>
-        </div>
 
-      </div>
+            <h2 class="font-serif-display text-2xl sm:text-[28px] font-bold text-white leading-tight">Operationalizing Big Data Amid Global Change</h2>
 
-      <!-- Main Split: Left Content (Top/Bottom) + Right Empty Concept Stage Panel -->
+<!-- Main Split: Left Content (Top/Bottom) + Right Empty Concept Stage Panel -->
       <div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
         <!-- LEFT COLUMN (8 cols) -->
@@ -373,11 +372,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button type="button" data-concept="growth" onclick="showIntroConcept('growth')" class="intro-trend-btn text-left rounded-2xl bg-teal-50/70 border-2 border-teal-700/20 hover:border-teal-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-teal-900 leading-none">Long-term Tourism Growth</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-teal-900 leading-tight">Long-term Tourism Growth</div>
                     <div class="text-[10px] font-bold text-teal-700 mt-0.5">2025 (+4% YoY)</div>
                   </div>
                 </div>
@@ -388,11 +387,11 @@
 
               <button type="button" data-concept="volatility" onclick="showIntroConcept('volatility')" class="intro-trend-btn text-left rounded-2xl bg-amber-50/70 border-2 border-amber-700/20 hover:border-amber-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="cloud-lightning" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="cloud-lightning" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-amber-950 leading-none">Volatility</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-amber-950 leading-tight">Volatility</div>
                     <div class="text-[10px] font-bold text-amber-700 mt-0.5">Climate &amp; Geopolitics</div>
                   </div>
                 </div>
@@ -403,11 +402,11 @@
 
               <button type="button" data-concept="diversified" onclick="showIntroConcept('diversified')" class="intro-trend-btn text-left rounded-2xl bg-sky-50/70 border-2 border-sky-700/20 hover:border-sky-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-sky-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-sky-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-sky-950 leading-none">Diversified</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-sky-950 leading-tight">Diversified</div>
                     <div class="text-[10px] font-bold text-sky-700 mt-0.5">Experiential Travel</div>
                   </div>
                 </div>
@@ -418,11 +417,11 @@
 
               <button type="button" data-concept="ai" onclick="showIntroConcept('ai')" class="intro-trend-btn text-left rounded-2xl bg-rose-50/70 border-2 border-rose-700/20 hover:border-rose-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-rose-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-rose-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="cpu" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-rose-950 leading-none">AI &amp; GenAI</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-rose-950 leading-tight">AI &amp; GenAI</div>
                     <div class="text-[10px] font-bold text-rose-700 mt-0.5">Rapid Proliferation</div>
                   </div>
                 </div>
@@ -439,7 +438,7 @@
               </div>
               <div class="min-w-0">
                 <div class="text-[9.5px] font-bold uppercase tracking-widest text-amber-300 mb-0.5">Central Research Question</div>
-                <p class="font-serif-display text-sm sm:text-[15.5px] leading-snug text-white italic">
+                <p class="font-serif-display text-base sm:text-lg lg:text-[20px] font-semibold leading-snug text-white">
                   “How can contemporary GIS and big data frameworks evolve to map, model, and navigate these emerging spatial complexities?”
                 </p>
               </div>
@@ -465,18 +464,10 @@
   <!-- ==================== PAGE 3: SEGMENTED TOURISM / FIRST MILE ==================== -->
   <section id="page-2" class="page-slide teal">
     <div class="max-w-6xl w-full mx-auto flex flex-col gap-3">
-      <!-- Header -->
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <span class="px-2.5 py-1 rounded-full bg-teal-800 text-white text-[10px] font-bold uppercase tracking-widest">Section 2 · First Mile Challenge</span>
-          <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5">From Mass to Segmented Tourism Geography</h2>
-        </div>
-        <span class="px-3 py-1 rounded-full bg-white border border-teal-800/20 text-[11px] font-bold text-teal-900 shadow-sm">
-          pp. 3–5 · Contextualizing Big Data
-        </span>
-      </div>
 
-      <!-- Main Split: Left Content (Top/Bottom) + Right Empty Concept Stage Panel -->
+            <h2 class="font-serif-display text-2xl sm:text-[28px] font-bold text-white leading-tight">From Mass to Segmented Tourism Geography</h2>
+
+<!-- Main Split: Left Content (Top/Bottom) + Right Empty Concept Stage Panel -->
       <div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
 
         <!-- LEFT COLUMN (8 cols) -->
@@ -493,22 +484,22 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button type="button" data-s2="segmented" onclick="showS2Concept('segmented')" class="s2-btn text-left rounded-2xl bg-teal-50/70 border-2 border-teal-700/20 hover:border-teal-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="split" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="split" class="w-4 h-4"></i>
                   </div>
-                  <div class="text-xs font-extrabold text-teal-950 leading-tight">Segmented Tourism</div>
+                  <div class="text-[13.5px] sm:text-sm font-extrabold text-teal-950 leading-tight">Segmented Tourism</div>
                 </div>
                 <p class="text-xs leading-relaxed text-teal-950/80">
-                  Diverse post-mass experiences.
+                  Individualized travel experiences.
                 </p>
               </button>
 
               <button type="button" data-s2="who" onclick="showS2Concept('who')" class="s2-btn text-left rounded-2xl bg-rose-50/70 border-2 border-rose-700/20 hover:border-rose-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-rose-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="user-x" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-rose-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="user-x" class="w-4 h-4"></i>
                   </div>
-                  <div class="text-xs font-extrabold text-rose-950 leading-tight">Who Are They?</div>
+                  <div class="text-[13.5px] sm:text-sm font-extrabold text-rose-950 leading-tight">Who Are They?</div>
                 </div>
                 <p class="text-xs leading-relaxed text-rose-950/80">
                   Demographics stripped by privacy.
@@ -517,10 +508,10 @@
 
               <button type="button" data-s2="what" onclick="showS2Concept('what')" class="s2-btn text-left rounded-2xl bg-amber-50/70 border-2 border-amber-700/20 hover:border-amber-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
                   </div>
-                  <div class="text-xs font-extrabold text-amber-950 leading-tight">What Do They Do?</div>
+                  <div class="text-[13.5px] sm:text-sm font-extrabold text-amber-950 leading-tight">What Do They Do?</div>
                 </div>
                 <p class="text-xs leading-relaxed text-amber-950/80">
                   (x, y, t) misses activity purpose.
@@ -551,11 +542,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button type="button" data-s2="hybrid" onclick="showS2Concept('hybrid')" class="s2-btn text-left rounded-2xl bg-slate-50 border-2 border-slate-900/10 hover:border-teal-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-slate-900 text-teal-300 flex items-center justify-center shrink-0">
-                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-slate-900 text-teal-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="users" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-slate-900 leading-none">Hybrid Small + Big Data</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-slate-900 leading-tight">Hybrid Small + Big Data</div>
                     <div class="text-[10px] font-bold text-teal-700 mt-0.5">n = 489 HK Cohort</div>
                   </div>
                 </div>
@@ -566,11 +557,11 @@
 
               <button type="button" data-s2="inference" onclick="showS2Concept('inference')" class="s2-btn text-left rounded-2xl bg-sky-50/70 border-2 border-sky-700/20 hover:border-sky-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-sky-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="brain" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-sky-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="brain" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-sky-950 leading-none">ML / DL Inference</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-sky-950 leading-tight">ML / DL Inference</div>
                     <div class="text-[10px] font-bold text-sky-700 mt-0.5">Unlabeled Trajectories</div>
                   </div>
                 </div>
@@ -581,11 +572,11 @@
 
               <button type="button" data-s2="synthetic" onclick="showS2Concept('synthetic')" class="s2-btn text-left rounded-2xl bg-indigo-50/70 border-2 border-indigo-700/20 hover:border-indigo-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-indigo-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="waves" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-indigo-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="waves" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-indigo-950 leading-none">Synthetic Mobility Data</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-indigo-950 leading-tight">Synthetic Mobility Data</div>
                     <div class="text-[10px] font-bold text-indigo-700 mt-0.5">GANs &amp; Diffusion Models</div>
                   </div>
                 </div>
@@ -596,11 +587,11 @@
 
               <button type="button" data-s2="personas" onclick="showS2Concept('personas')" class="s2-btn text-left rounded-2xl bg-violet-50/70 border-2 border-violet-700/20 hover:border-violet-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-violet-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-violet-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-violet-950 leading-none">LLM &amp; Agentic Personas</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-violet-950 leading-tight">LLM &amp; Agentic Personas</div>
                     <div class="text-[10px] font-bold text-violet-700 mt-0.5">Virtual Populations</div>
                   </div>
                 </div>
@@ -646,18 +637,10 @@
   <!-- ==================== PAGE 4: SOCIAL MEDIA & AI / LAST MILE ==================== -->
   <section id="page-3" class="page-slide rose">
     <div class="max-w-6xl w-full mx-auto flex flex-col gap-3">
-      <!-- Header -->
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <span class="px-2.5 py-1 rounded-full bg-rose-700 text-white text-[10px] font-bold uppercase tracking-widest">Section 3 · Last Mile Challenge</span>
-          <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5">Social Media Data: AI Opportunities &amp; Disruptions</h2>
-        </div>
-        <span class="px-3 py-1 rounded-full bg-white border border-rose-700/20 text-[11px] font-bold text-rose-900 shadow-sm">
-          pp. 5–6 · UGC vs. AIGC
-        </span>
-      </div>
 
-      <div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <h2 class="font-serif-display text-2xl sm:text-[28px] font-bold text-white leading-tight">Social Media Data: AI Opportunities &amp; Disruptions</h2>
+
+<div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <!-- LEFT COLUMN -->
         <div class="lg:col-span-8 flex flex-col gap-3 h-full justify-between">
           <!-- TOP HALF: AI OPPORTUNITIES -->
@@ -672,10 +655,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button type="button" data-s3="modalities" onclick="showS3Concept('modalities')" class="s3-btn text-left rounded-2xl bg-slate-50 border-2 border-slate-900/10 hover:border-teal-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="message-square" class="w-4 h-4"></i>
                   </div>
-                  <div class="text-xs font-extrabold text-slate-900 leading-tight">Diverse Modalities</div>
+                  <div class="text-[13.5px] sm:text-sm font-extrabold text-slate-900 leading-tight">Diverse Modalities</div>
                 </div>
                 <p class="text-xs leading-relaxed text-slate-600">
                   Text, photos, videos &amp; forums.
@@ -684,10 +667,10 @@
 
               <button type="button" data-s3="llms" onclick="showS3Concept('llms')" class="s3-btn text-left rounded-2xl bg-sky-50/70 border-2 border-sky-700/20 hover:border-sky-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-sky-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-sky-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
                   </div>
-                  <div class="text-xs font-extrabold text-sky-950 leading-tight">NLP → LLMs</div>
+                  <div class="text-[13.5px] sm:text-sm font-extrabold text-sky-950 leading-tight">NLP → LLMs</div>
                 </div>
                 <p class="text-xs leading-relaxed text-sky-950/80">
                   Sentiment, themes &amp; NER.
@@ -696,10 +679,10 @@
 
               <button type="button" data-s3="vlms" onclick="showS3Concept('vlms')" class="s3-btn text-left rounded-2xl bg-violet-50/70 border-2 border-violet-700/20 hover:border-violet-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-violet-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-violet-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="image" class="w-4 h-4"></i>
                   </div>
-                  <div class="text-xs font-extrabold text-violet-950 leading-tight">Multimodal VLMs</div>
+                  <div class="text-[13.5px] sm:text-sm font-extrabold text-violet-950 leading-tight">Multimodal VLMs</div>
                 </div>
                 <p class="text-xs leading-relaxed text-violet-950/80">
                   Joint text + image analysis.
@@ -730,11 +713,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button type="button" data-s3="aigc" onclick="showS3Concept('aigc')" class="s3-btn text-left rounded-2xl bg-rose-50/70 border-2 border-rose-700/20 hover:border-rose-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-rose-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-rose-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-rose-950 leading-none">UGC vs. AIGC Coexistence</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-rose-950 leading-tight">UGC vs. AIGC Coexistence</div>
                     <div class="text-[10px] font-bold text-rose-700 mt-0.5">TripAdvisor: &gt;214,000 (2024)</div>
                   </div>
                 </div>
@@ -745,11 +728,11 @@
 
               <button type="button" data-s3="inference_risk" onclick="showS3Concept('inference_risk')" class="s3-btn text-left rounded-2xl bg-amber-50/70 border-2 border-amber-700/20 hover:border-amber-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="eye-off" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-amber-950 leading-none">Altered Inference Basis</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-amber-950 leading-tight">Altered Inference Basis</div>
                     <div class="text-[10px] font-bold text-amber-700 mt-0.5">Trust &amp; Validity Risk</div>
                   </div>
                 </div>
@@ -760,11 +743,11 @@
 
               <button type="button" data-s3="provenance" onclick="showS3Concept('provenance')" class="s3-btn text-left rounded-2xl bg-slate-50 border-2 border-slate-900/10 hover:border-slate-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-slate-900 text-amber-300 flex items-center justify-center shrink-0">
-                    <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-slate-900 text-amber-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="tag" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-slate-900 leading-none">Platform Provenance</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-slate-900 leading-tight">Platform Provenance</div>
                     <div class="text-[10px] font-bold text-slate-500 mt-0.5">Governance Infrastructure</div>
                   </div>
                 </div>
@@ -775,11 +758,11 @@
 
               <button type="button" data-s3="detection" onclick="showS3Concept('detection')" class="s3-btn text-left rounded-2xl bg-teal-50/70 border-2 border-teal-700/20 hover:border-teal-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="search-check" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="search-check" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-teal-950 leading-none">Detection &amp; Validation</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-teal-950 leading-tight">Detection &amp; Validation</div>
                     <div class="text-[10px] font-bold text-teal-700 mt-0.5">Scholar Methodology</div>
                   </div>
                 </div>
@@ -824,25 +807,17 @@
   <!-- ==================== PAGE 5: EVOLVING GIS / 4 SPACES ==================== -->
   <section id="page-4" class="page-slide violet">
     <div class="max-w-6xl w-full mx-auto flex flex-col gap-3">
-      <!-- Header -->
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <span class="px-2.5 py-1 rounded-full bg-violet-800 text-white text-[10px] font-bold uppercase tracking-widest">Section 4 · Expanding GIS</span>
-          <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5">Evolving Global Dynamics: Expanding Role of GIS</h2>
-        </div>
-        <span class="px-3 py-1 rounded-full bg-white border border-violet-700/20 text-[11px] font-bold text-violet-900 shadow-sm">
-          pp. 6–9 · Shaw &amp; Sui (2021)
-        </span>
-      </div>
 
-      <div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <h2 class="font-serif-display text-2xl sm:text-[28px] font-bold text-white leading-tight">Evolving Global Dynamics: Expanding Role of GIS</h2>
+
+<div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <!-- LEFT COLUMN -->
         <div class="lg:col-span-8 flex flex-col gap-3 h-full justify-between">
           <!-- TOP HALF: GLOBAL CONTEXT & ABSOLUTE BASELINE -->
           <div class="bg-white/90 rounded-3xl border border-slate-900/10 p-4 shadow-sm">
             <div class="flex items-center justify-between gap-2 mb-2.5">
               <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[10px] font-bold uppercase tracking-wider">Context &amp; Baseline</span>
+                <span class="px-2.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/35 text-amber-200 text-[10px] font-bold uppercase tracking-wider">Context &amp; Baseline</span>
                 <span class="text-sm font-bold text-slate-900">Why Absolute Space Is No Longer Enough</span>
               </div>
               <span class="text-[10px] font-medium text-slate-500 hidden sm:inline">Click any card →</span>
@@ -850,11 +825,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button type="button" data-s4="growth_shocks" onclick="showS4Concept('growth_shocks')" class="s4-btn text-left rounded-2xl bg-amber-50/70 border-2 border-amber-700/20 hover:border-amber-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-amber-950 leading-none">222M → 1.5B → 2B</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-amber-950 leading-tight">222M → 1.5B → 2B</div>
                     <div class="text-[10px] font-bold text-amber-700 mt-0.5">Growth + Shocks</div>
                   </div>
                 </div>
@@ -865,11 +840,11 @@
 
               <button type="button" data-s4="absolute" onclick="showS4Concept('absolute')" class="s4-btn text-left rounded-2xl bg-slate-50 border-2 border-slate-900/15 hover:border-slate-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="grid" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-slate-900 leading-none">Absolute Space GIS</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-slate-900 leading-tight">Absolute Space GIS</div>
                     <div class="text-[10px] font-bold text-slate-500 mt-0.5">Conventional Baseline</div>
                   </div>
                 </div>
@@ -899,14 +874,14 @@
               <span class="text-[10px] font-medium text-slate-500 hidden sm:inline">Macro · Micro · Virtual</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <button type="button" data-s4="relational" onclick="showS4Concept('relational')" class="s4-btn text-left rounded-2xl bg-teal-50/70 border-2 border-teal-700/20 hover:border-teal-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 items-stretch">
+              <button type="button" data-s4="relational" onclick="showS4Concept('relational')" class="s4-btn text-left rounded-2xl bg-teal-50/70 border-2 border-teal-700/20 hover:border-teal-700/60 p-4 sm:p-5 flex flex-col justify-center gap-2.5 h-full transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="git-merge" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-teal-950 leading-none">Relational Space</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-teal-950 leading-tight">Relational Space</div>
                     <div class="text-[10px] font-bold text-teal-700 mt-0.5">Macro Level (p. 7)</div>
                   </div>
                 </div>
@@ -915,26 +890,26 @@
                 </p>
               </button>
 
-              <button type="button" data-s4="relative" onclick="showS4Concept('relative')" class="s4-btn text-left rounded-2xl bg-emerald-50/70 border-2 border-emerald-700/20 hover:border-emerald-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
+              <button type="button" data-s4="relative" onclick="showS4Concept('relative')" class="s4-btn text-left rounded-2xl bg-emerald-50/70 border-2 border-emerald-700/20 hover:border-emerald-700/60 p-4 sm:p-5 flex flex-col justify-center gap-2.5 h-full transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="target" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-emerald-950 leading-none">Relative Space</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-emerald-950 leading-tight">Relative Space</div>
                     <div class="text-[10px] font-bold text-emerald-700 mt-0.5">Micro Level (p. 8)</div>
                   </div>
                 </div>
                 <p class="text-xs leading-relaxed text-emerald-950/80">Moving contexts &amp; co-presence.</p>
               </button>
 
-              <button type="button" data-s4="mental" onclick="showS4Concept('mental')" class="s4-btn text-left rounded-2xl bg-violet-50/70 border-2 border-violet-700/20 hover:border-violet-700/60 p-3.5 flex flex-col justify-center gap-1.5 transition cursor-pointer">
+              <button type="button" data-s4="mental" onclick="showS4Concept('mental')" class="s4-btn text-left rounded-2xl bg-violet-50/70 border-2 border-violet-700/20 hover:border-violet-700/60 p-4 sm:p-5 flex flex-col justify-center gap-2.5 h-full transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-violet-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-violet-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="globe" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-violet-950 leading-none">Mental &amp; Virtual</div>
+                    <div class="text-[13.5px] sm:text-sm font-extrabold text-violet-950 leading-tight">Mental &amp; Virtual</div>
                     <div class="text-[10px] font-bold text-violet-700 mt-0.5">Active Force (pp. 8–9)</div>
                   </div>
                 </div>
@@ -977,18 +952,10 @@
   <!-- ==================== PAGE 6: CONCLUDING REMARKS ==================== -->
   <section id="page-5" class="page-slide amber">
     <div class="max-w-6xl w-full mx-auto flex flex-col gap-3">
-      <!-- Header -->
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <span class="px-2.5 py-1 rounded-full bg-amber-700 text-white text-[10px] font-bold uppercase tracking-widest">Section 5 · Concluding Remarks</span>
-          <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1.5">Two Strategic Directions for Spatial Intelligence</h2>
-        </div>
-        <span class="px-3 py-1 rounded-full bg-white border border-amber-700/20 text-[11px] font-bold text-amber-900 shadow-sm">
-          pp. 9–11 · Future Agenda
-        </span>
-      </div>
 
-      <div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <h2 class="font-serif-display text-2xl sm:text-[28px] font-bold text-white leading-tight">Two Strategic Directions for Spatial Intelligence</h2>
+
+<div class="split-equal-grid grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <!-- LEFT COLUMN -->
         <div class="lg:col-span-8 flex flex-col gap-3 h-full justify-between">
           <!-- TOP HALF: DIRECTION 1 — BIG DATA -->
@@ -1003,8 +970,8 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button type="button" data-s5="hybrid_ai" onclick="showS5Concept('hybrid_ai')" class="s5-btn text-left rounded-2xl bg-teal-50/70 border-2 border-teal-700/20 hover:border-teal-700/60 p-4 flex flex-col justify-center gap-2 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="database" class="w-4 h-4"></i>
                   </div>
                   <div>
                     <div class="text-sm font-extrabold text-teal-950 leading-none">Hybrid Data &amp; Agentic AI</div>
@@ -1018,8 +985,8 @@
 
               <button type="button" data-s5="aigc_agenda" onclick="showS5Concept('aigc_agenda')" class="s5-btn text-left rounded-2xl bg-rose-50/70 border-2 border-rose-700/20 hover:border-rose-700/60 p-4 flex flex-col justify-center gap-2 transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-rose-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-rose-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
                   </div>
                   <div>
                     <div class="text-sm font-extrabold text-rose-950 leading-none">Provenance &amp; AIGC Inquiry</div>
@@ -1052,58 +1019,58 @@
               <span class="text-[10px] font-medium text-slate-500 hidden sm:inline">Macro · Micro · Digital</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <button type="button" data-s5="macro_gis" onclick="showS5Concept('macro_gis')" class="s5-btn text-left rounded-2xl bg-sky-50/70 border-2 border-sky-700/20 hover:border-sky-700/60 p-4 flex flex-col justify-center gap-2 transition cursor-pointer">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 items-stretch">
+              <button type="button" data-s5="macro_gis" onclick="showS5Concept('macro_gis')" class="s5-btn text-left rounded-2xl bg-sky-50/70 border-2 border-sky-700/20 hover:border-sky-700/60 p-4 sm:p-5 flex flex-col justify-center gap-2.5 h-full transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-sky-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="globe-2" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-sky-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="globe-2" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-sm font-extrabold text-sky-950 leading-none">Macro Flows</div>
-                    <div class="text-[10px] font-bold text-sky-700 mt-0.5">Relational Agenda</div>
+                    <div class="text-sm font-extrabold text-sky-950 leading-tight">Relational Space</div>
+                    <div class="text-[10px] font-bold text-sky-700 mt-0.5">Macro-Level Flows &amp; Shocks</div>
                   </div>
                 </div>
                 <p class="text-xs leading-relaxed text-sky-950/80">
-                  Bilateral data + AI gravity.
+                  Data agendas &amp; AI-empowered spatial interaction model.
                 </p>
               </button>
 
-              <button type="button" data-s5="micro_gis" onclick="showS5Concept('micro_gis')" class="s5-btn text-left rounded-2xl bg-emerald-50/70 border-2 border-emerald-700/20 hover:border-emerald-700/60 p-4 flex flex-col justify-center gap-2 transition cursor-pointer">
+              <button type="button" data-s5="micro_gis" onclick="showS5Concept('micro_gis')" class="s5-btn text-left rounded-2xl bg-emerald-50/70 border-2 border-emerald-700/20 hover:border-emerald-700/60 p-4 sm:p-5 flex flex-col justify-center gap-2.5 h-full transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-sm font-extrabold text-emerald-950 leading-none">Micro Sensing</div>
-                    <div class="text-[10px] font-bold text-emerald-700 mt-0.5">Relative Agenda</div>
+                    <div class="text-sm font-extrabold text-emerald-950 leading-tight">Relative Space</div>
+                    <div class="text-[10px] font-bold text-emerald-700 mt-0.5">Micro-Level Contexts &amp; Exposure</div>
                   </div>
                 </div>
                 <p class="text-xs leading-relaxed text-emerald-950/80">
-                  Privacy-safe tracks &amp; wearables.
+                  Mobile tracks, wearables &amp; sampling.
                 </p>
               </button>
 
-              <button type="button" data-s5="digital_gis" onclick="showS5Concept('digital_gis')" class="s5-btn text-left rounded-2xl bg-violet-50/70 border-2 border-violet-700/20 hover:border-violet-700/60 p-4 flex flex-col justify-center gap-2 transition cursor-pointer">
+              <button type="button" data-s5="digital_gis" onclick="showS5Concept('digital_gis')" class="s5-btn text-left rounded-2xl bg-violet-50/70 border-2 border-violet-700/20 hover:border-violet-700/60 p-4 sm:p-5 flex flex-col justify-center gap-2.5 h-full transition cursor-pointer">
                 <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-violet-700 text-white flex items-center justify-center shrink-0">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <div class="w-8 h-8 rounded-xl bg-violet-700 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
                   </div>
                   <div>
-                    <div class="text-sm font-extrabold text-violet-950 leading-none">Digital → Physical</div>
-                    <div class="text-[10px] font-bold text-violet-700 mt-0.5">Virtual Agenda</div>
+                    <div class="text-sm font-extrabold text-violet-950 leading-tight">Virtual Space</div>
+                    <div class="text-[10px] font-bold text-violet-700 mt-0.5">Digital Perceptions → Physical Place</div>
                   </div>
                 </div>
                 <p class="text-xs leading-relaxed text-violet-950/80">
-                  Geo-anchored, capacity-aware AI.
+                  Geo-anchored traces &amp; capacity-aware AI.
                 </p>
               </button>
             </div>
 
             <!-- Citation Footer Banner -->
             <div class="rounded-2xl bg-slate-900 text-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs shadow-md">
-              <span><strong class="text-white">Yang Xu (2026)</strong> · <span class="italic">Tourism Geographies</span> · DOI: 10.1080/14616688.2026.2783248</span>
+              <span><strong class="text-white">Yang Xu (2026)</strong> · <span class="italic">Tourism Geographies</span> · <a href="https://doi.org/10.1080/14616688.2026.2783248" target="_blank" rel="noopener noreferrer" class="underline decoration-amber-400/50 hover:text-amber-300 transition">https://doi.org/10.1080/14616688.2026.2783248</a></span>
               <button type="button" onclick="goPage(0)" class="text-amber-300 hover:text-amber-200 font-bold flex items-center gap-1 cursor-pointer">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Replay
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Replay
               </button>
             </div>
           </div>
@@ -1123,18 +1090,32 @@
     </div>
   </section>
 
-  <!-- BOTTOM FLOATING PAGE CONTROLS -->
-  <footer class="fixed bottom-0 left-0 right-0 h-16 z-30 flex items-center justify-center px-4 bg-slate-950/60 backdrop-blur-md border-t border-white/10 pointer-events-none">
-    <div class="pointer-events-auto flex items-center gap-3 px-2 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-slate-900/12 shadow-md">
-      <button id="btn-prev" class="w-8 h-8 rounded-full hover:bg-slate-900/10 flex items-center justify-center text-slate-800 transition" title="Previous page (←)">
-        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+  <!-- ABSTRACT MODAL (PAGE 1) -->
+  <div id="abstract-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative w-full max-w-2xl rounded-3xl border border-white/15 bg-slate-900 text-slate-100 shadow-2xl p-6 sm:p-8 max-h-[88vh] overflow-y-auto">
+      <button id="btn-close-abstract" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition cursor-pointer" title="Close abstract">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <div id="page-dots" class="flex items-center gap-1.5 px-1"></div>
-      <button id="btn-next" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center transition" title="Next page (→)">
-        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-      </button>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10.5px] font-bold uppercase tracking-widest mb-3">
+        Abstract
+      </div>
+      <h3 class="font-serif-display text-xl sm:text-2xl font-bold text-white leading-snug pr-8">
+        Big data and GIS for tourism geography: a reflection amid global change
+      </h3>
+      <p class="text-xs text-slate-400 mt-1.5 mb-4">Yang Xu · <span class="italic">Tourism Geographies</span> · Published online 26 Dec 2026</p>
+      <p class="text-sm leading-relaxed text-slate-200">
+        Over the last two decades, Geographic Information Systems (GIS) and the proliferation of big data have enhanced our capability to analyze tourist activities and traveler-environment interactions. Concurrently, the global tourism landscape is experiencing a profound transformation, characterized by projections of long-term growth, short-term fluctuations driven by external disruptions, and a growing demand for highly individualized tourism experiences. Compounding these dynamics is the rapid rise of artificial intelligence (AI) and generative AI (GenAI), which influence both traveler decision-making and tourism geography research methodologies. Analyzing these evolving dynamics requires a deeper understanding of both ‘who’ travelers are and ‘what’ they do. Therefore, this commentary provides a critical reflection at this turning point, discussing the expanding role of big data and GIS through two strategic directions. First, while AI advancements have greatly enhanced analytical capabilities, researchers must navigate the ‘first mile’ and ‘last mile’ challenges of big data. The former requires scholars to better identify the actual populations represented behind digital footprints, while the latter demands enriching the semantic meaning of recorded activities and verifying their authenticity against disruptions such as generative AI. Second, this changing landscape motivates conventional GIS to transition from an absolute space framework toward a human-centered paradigm that incorporates multiple spatial representations. Specifically, it must account for how locations are interconnected (relational space), the social and physical environments surrounding travelers (relative space), how destinations are perceived (mental space), as well as the interplay between physical and virtual spaces. Synthesizing these multi-dimensional GIS representations with robust big data verification will create the spatial intelligence needed to navigate evolving global tourism dynamics and emerging phenomena.
+      </p>
+      <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap gap-1.5">
+        <span class="px-2.5 py-0.5 rounded-full bg-white/8 text-[11px] font-medium text-teal-200">tourism geography</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-white/8 text-[11px] font-medium text-teal-200">big data</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-white/8 text-[11px] font-medium text-teal-200">tracking data</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-white/8 text-[11px] font-medium text-teal-200">social media</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-white/8 text-[11px] font-medium text-teal-200">artificial intelligence</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-white/8 text-[11px] font-medium text-teal-200">geographic information system (GIS)</span>
+      </div>
     </div>
-  </footer>
+  </div>
 
   <script>
     const SECTION_TITLES = [
@@ -1192,31 +1173,31 @@
       document.querySelectorAll('.page-slide').forEach((el, i) => {
         el.classList.toggle('active', i === curPage);
       });
-      document.getElementById('hdr-page').textContent = `${curPage + 1} / ${PAGES.length}`;
-      const hdr = document.getElementById('main-header');
-      const secHdr = document.getElementById('section-header');
-      if (hdr) hdr.style.display = curPage === 0 ? 'flex' : 'none';
-      if (secHdr) {
-        if (curPage === 0) {
-          secHdr.classList.add('hidden');
-          secHdr.classList.remove('flex');
-        } else {
-          secHdr.classList.remove('hidden');
-          secHdr.classList.add('flex');
-          document.getElementById('section-header-title').textContent = SECTION_TITLES[curPage] || '';
-          document.getElementById('section-header-page').textContent = `${curPage + 1} / ${PAGES.length}`;
-        }
+      const topBar = document.getElementById('unified-top-nav');
+      const PAGE_NAV_BG = [
+        'rgba(15, 23, 42, 0.55)',
+        'rgba(12, 46, 62, 0.72)',
+        'rgba(12, 56, 54, 0.72)',
+        'rgba(58, 22, 46, 0.72)',
+        'rgba(38, 34, 98, 0.72)',
+        'rgba(56, 36, 16, 0.72)'
+      ];
+      if (topBar) topBar.style.background = PAGE_NAV_BG[curPage] || PAGE_NAV_BG[0];
+      const titleEl = document.getElementById('section-header-title');
+      const iconEl  = document.getElementById('sec-title-icon');
+      const pageEl  = document.getElementById('section-header-page');
+      if (curPage === 0) {
+        if (titleEl) titleEl.textContent = '';
+        if (iconEl) iconEl.classList.add('hidden');
+      } else {
+        if (titleEl) titleEl.textContent = SECTION_TITLES[curPage] || '';
+        if (iconEl) iconEl.classList.remove('hidden');
       }
+      if (pageEl) pageEl.textContent = `${curPage + 1} / ${PAGES.length}`;
       renderNavAndDots();
           }
 
     function renderNavAndDots() {
-      document.getElementById('top-nav').innerHTML = PAGES.map((p, i) => `
-        <button onclick="goPage(${i})" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${i === curPage ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-900/5'}">
-          ${p.label}
-        </button>
-      `).join('');
-
       document.getElementById('page-dots').innerHTML = PAGES.map((p, i) => `
         <button onclick="goPage(${i})" title="${p.short}: ${p.label}" class="h-2 rounded-full transition-all ${i === curPage ? 'w-6 bg-amber-400' : 'w-2 bg-white/30 hover:bg-white/50'}"></button>
       `).join('');
@@ -1237,10 +1218,10 @@
         return `
           <button type="button" onclick="showIntroConcept('${item.v.toLowerCase()}')" style="${ring}" class="text-left rounded-2xl ${st.bg} border-2 ${st.border} p-3 flex flex-col justify-center gap-1 transition cursor-pointer">
             <div class="flex items-center gap-2">
-              <div class="w-6 h-6 rounded-lg ${st.iconBg} flex items-center justify-center shrink-0">
-                <i data-lucide="${item.icon}" class="w-3.5 h-3.5"></i>
+              <div class="w-8 h-8 rounded-xl ${st.iconBg} flex items-center justify-center shrink-0">
+                <i data-lucide="${item.icon}" class="w-4 h-4"></i>
               </div>
-              <div class="text-xs font-extrabold ${st.title} leading-none">${item.v}</div>
+              <div class="text-[13.5px] sm:text-sm font-extrabold ${st.title} leading-tight">${item.v}</div>
             </div>
             <p class="text-[11px] text-slate-600 leading-snug">${item.sub}</p>
           </button>
@@ -1255,21 +1236,16 @@
         desc: 'Scholars increasingly analyze massive datasets across municipal, regional, and national scales—leveraging GPS trajectories, mobile phone tracking, and social media records.',
         cite: 'Chen et al. (2024) · Cheng et al. (2025) · Raun et al. (2016)',
         svg: `
-          <svg viewBox="0 0 260 190" class="w-full h-60 sm:h-64">
-            <circle cx="130" cy="96" r="80" fill="#0f766e" opacity="0.08" class="anim-pulse"/>
-            <circle cx="130" cy="96" r="56" fill="#0f766e" opacity="0.14"/>
-            <circle cx="130" cy="96" r="31" fill="#0f766e" opacity="0.24"/>
-            <circle cx="130" cy="96" r="14" fill="#0f766e"/>
-            <g fill="#0f766e">
-              <circle cx="86" cy="64" r="3.5"/><circle cx="174" cy="58" r="3"/>
-              <circle cx="66" cy="116" r="3"/><circle cx="188" cy="126" r="4"/>
-              <circle cx="118" cy="40" r="2.5"/><circle cx="152" cy="150" r="3.5"/>
-              <circle cx="96" cy="140" r="2.8"/><circle cx="164" cy="86" r="3"/>
-            </g>
-            <text x="130" y="99" text-anchor="middle" font-size="8.5" font-weight="800" fill="#fff">CITY</text>
-            <text x="130" y="50" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0f766e">REGIONAL</text>
-            <text x="130" y="22" text-anchor="middle" font-size="9" font-weight="800" fill="#134e4a">NATIONAL SCALE</text>
-          </svg>`
+          <div class="w-full h-full flex flex-col justify-between gap-2 p-1">
+            <div id="volume-world-map-wrap" class="w-full flex-1 min-h-0 flex items-center justify-center">
+              <svg id="volume-world-map" viewBox="0 0 360 196" class="w-full h-full"></svg>
+            </div>
+            <div class="flex items-center justify-center gap-4 text-[11px] font-extrabold shrink-0 pb-0.5" style="color:#0f172a !important;">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-teal-600 inline-block"></span>City</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-sky-600 bg-sky-200/70 inline-block"></span>Regional</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-amber-500 inline-block"></span>National</span>
+            </div>
+          </div>`
       },
       variety: {
         badge: 'Para 2 · Variety', color: '#0369a1', title: 'Diverse Digital Streams',
@@ -1404,14 +1380,31 @@
         cite: 'Introduction, Final Para (pp. 2–3)',
         svg: `
           <svg viewBox="0 0 260 190" class="w-full h-60 sm:h-64">
-            <line x1="20" y1="128" x2="240" y2="66" stroke="#0f766e" stroke-width="2" stroke-dasharray="5,5" opacity="0.6"/>
-            <path d="M20,124 C48,116 62,112 82,148 C96,174 112,96 134,90 C152,86 164,138 184,124 C202,112 218,54 240,60" fill="none" stroke="#d97706" stroke-width="3.4" stroke-linecap="round"/>
-            <circle cx="84" cy="152" r="10" fill="#ef4444" opacity="0.25" class="anim-pulse"/>
+            <defs>
+              <linearGradient id="volArea" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <!-- Animated moving dashed baseline trend -->
+            <line x1="20" y1="128" x2="240" y2="66" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="7,5" opacity="0.78" class="anim-dash"/>
+            <!-- Soft shaded area beneath volatility curve -->
+            <path d="M20,124 C48,116 62,112 82,148 C96,174 112,96 134,90 C152,86 164,138 184,124 C202,112 218,54 240,60 L240,166 L20,166 Z" fill="url(#volArea)"/>
+            <!-- Main shock wave curve -->
+            <path id="vol-curve" d="M20,124 C48,116 62,112 82,148 C96,174 112,96 134,90 C152,86 164,138 184,124 C202,112 218,54 240,60" fill="none" stroke="#d97706" stroke-width="3.6" stroke-linecap="round"/>
+            <!-- Subtle animated flowing overlay dash on the curve itself -->
+            <path d="M20,124 C48,116 62,112 82,148 C96,174 112,96 134,90 C152,86 164,138 184,124 C202,112 218,54 240,60" fill="none" stroke="#fde68a" stroke-width="1.8" stroke-dasharray="8,14" stroke-linecap="round" class="anim-dash"/>
+            <!-- Live riding tracer dot along the curve -->
+            <circle r="5" fill="#0f172a" stroke="#fde047" stroke-width="2">
+              <animateMotion dur="3.6s" repeatCount="indefinite" path="M20,124 C48,116 62,112 82,148 C96,174 112,96 134,90 C152,86 164,138 184,124 C202,112 218,54 240,60"/>
+            </circle>
+            <!-- Pulsing shock markers -->
+            <circle cx="84" cy="152" r="11" fill="#ef4444" opacity="0.28" class="anim-pulse"/>
             <circle cx="84" cy="152" r="4.5" fill="#dc2626"/>
-            <circle cx="176" cy="130" r="10" fill="#ef4444" opacity="0.25" class="anim-pulse"/>
+            <circle cx="176" cy="130" r="11" fill="#ef4444" opacity="0.28" class="anim-pulse"/>
             <circle cx="176" cy="130" r="4.5" fill="#dc2626"/>
-            <text x="84" y="176" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b91c1c">Geopolitics</text>
-            <text x="176" y="156" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b91c1c">Extreme Weather</text>
+            <text x="84" y="178" text-anchor="middle" font-size="8.5" font-weight="800" fill="#b91c1c">Geopolitics</text>
+            <text x="176" y="156" text-anchor="middle" font-size="8.5" font-weight="800" fill="#b91c1c">Extreme Weather</text>
           </svg>`
       },
       diversified: {
@@ -1446,24 +1439,37 @@
         cite: 'Introduction, Final Para (p. 3)',
         svg: `
           <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
-            <!-- Central glowing AI Spark Star Core -->
-            <circle cx="140" cy="112" r="56" fill="#be123c" opacity="0.10" class="anim-pulse"/>
-            <circle cx="140" cy="112" r="34" fill="#be123c"/>
-            <path d="M140,86 L146,106 L166,112 L146,118 L140,138 L134,118 L114,112 L134,106 Z" fill="#fef08a"/>
-            <!-- Dual dashed orbits to illustrated medallions -->
-            <path d="M108,96 L68,62" stroke="#be123c" stroke-width="3" stroke-dasharray="5,4" class="anim-dash"/>
-            <path d="M172,96 L212,62" stroke="#0f172a" stroke-width="3" stroke-dasharray="5,4" class="anim-dash"/>
+            <!-- Outer ambient pulse -->
+            <circle cx="140" cy="112" r="58" fill="#be123c" opacity="0.10" class="anim-pulse"/>
+            <!-- AI Processor Chip Pins -->
+            <g stroke="#be123c" stroke-width="3" stroke-linecap="round">
+              <line x1="124" y1="68" x2="124" y2="80"/><line x1="140" y1="68" x2="140" y2="80"/><line x1="156" y1="68" x2="156" y2="80"/>
+              <line x1="124" y1="144" x2="124" y2="156"/><line x1="140" y1="144" x2="140" y2="156"/><line x1="156" y1="144" x2="156" y2="156"/>
+              <line x1="96" y1="96" x2="108" y2="96"/><line x1="96" y1="112" x2="108" y2="112"/><line x1="96" y1="128" x2="108" y2="128"/>
+              <line x1="172" y1="96" x2="184" y2="96"/><line x1="172" y1="112" x2="184" y2="112"/><line x1="172" y1="128" x2="184" y2="128"/>
+            </g>
+            <!-- AI Microchip Core -->
+            <rect x="108" y="80" width="64" height="64" rx="14" fill="#9f1239" stroke="#fda4af" stroke-width="2.5"/>
+            <text x="140" y="111" text-anchor="middle" font-size="22" font-weight="800" fill="#ffffff" letter-spacing="1">AI</text>
+            <text x="140" y="128" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fecdd3">GEN · LLM</text>
+            <!-- Connecting neural paths to both impacts -->
+            <path d="M96,104 L68,62" fill="none" stroke="#be123c" stroke-width="2.8" stroke-dasharray="5,4" class="anim-dash"/>
+            <path d="M184,104 L212,62" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-dasharray="5,4" class="anim-dash"/>
             <!-- Left medallion: Traveler Decisions -->
-            <circle cx="54" cy="50" r="28" fill="#ffe4e6" stroke="#be123c" stroke-width="2.2"/>
-            <text x="54" y="57" text-anchor="middle" font-size="22">🧳</text>
-            <text x="54" y="94" text-anchor="middle" font-size="9.5" font-weight="800" fill="#881337">Traveler</text>
-            <text x="54" y="106" text-anchor="middle" font-size="9.5" font-weight="800" fill="#881337">Decisions</text>
+            <circle cx="52" cy="48" r="26" fill="#ffe4e6" stroke="#be123c" stroke-width="2.2"/>
+            <text x="52" y="55" text-anchor="middle" font-size="21">🧳</text>
+            <text x="52" y="89" text-anchor="middle" font-size="9.5" font-weight="800" fill="#881337">Traveler</text>
+            <text x="52" y="101" text-anchor="middle" font-size="9.5" font-weight="800" fill="#881337">Decisions</text>
             <!-- Right medallion: Research Methods -->
-            <circle cx="226" cy="50" r="28" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.2"/>
-            <text x="226" y="57" text-anchor="middle" font-size="22">🔬</text>
-            <text x="226" y="94" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">Research</text>
-            <text x="226" y="106" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">Methods</text>
-            <text x="140" y="192" text-anchor="middle" font-size="10" font-weight="800" fill="#475569">Dual Transformation by AI &amp; GenAI</text>
+            <circle cx="228" cy="48" r="26" fill="#e2e8f0" stroke="#0f172a" stroke-width="2.2"/>
+            <text x="228" y="55" text-anchor="middle" font-size="21">🔬</text>
+            <text x="228" y="89" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">Research</text>
+            <text x="228" y="101" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">Methods</text>
+            <!-- Neural network dots along bottom -->
+            <circle cx="104" cy="176" r="4" fill="#fb7185"/><circle cx="140" cy="180" r="4.5" fill="#be123c"/><circle cx="176" cy="176" r="4" fill="#fb7185"/>
+            <line x1="108" y1="176" x2="136" y2="180" stroke="#fda4af" stroke-width="1.5"/>
+            <line x1="144" y1="180" x2="172" y2="176" stroke="#fda4af" stroke-width="1.5"/>
+            <text x="140" y="204" text-anchor="middle" font-size="9.5" font-weight="800" fill="#475569">AI &amp; Generative AI Ecosystem</text>
           </svg>`
       }
     };
@@ -1482,22 +1488,23 @@
       });
 
       const panel = document.getElementById('intro-visual-panel');
-      panel.className = 'lg:col-span-4 h-full bg-white rounded-3xl border border-slate-900/15 p-6 shadow-md flex flex-col justify-between overflow-hidden transition-all';
+      panel.className = 'lg:col-span-4 h-full bg-white rounded-3xl border border-slate-900/15 p-4 sm:p-5 shadow-md flex flex-col justify-between overflow-hidden transition-all';
       panel.innerHTML = `
         <div class="w-full flex items-center justify-between gap-2">
           <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-white" style="background:${c.color}">${c.badge}</span>
           <button type="button" onclick="clearIntroConcept()" class="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center" title="Clear panel">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
         <div class="flex-1 min-h-0 w-full flex items-center justify-center my-2 svg-stage-bg">${c.svg}</div>
-        <div class="w-full pt-3 border-t border-slate-100 text-left max-h-[46%] overflow-y-auto">
-          <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${c.title}</div>
-          <p class="text-sm text-slate-700 mt-2 leading-relaxed">${c.desc}</p>
-          <div class="mt-3 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide">${c.cite}</div>
+        <div class="w-full pt-2.5 border-t border-slate-100 text-left shrink-0">
+          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">${c.title}</div>
+          <p class="text-[12.5px] text-slate-700 mt-1.5 leading-snug">${c.desc}</p>
+          <div class="mt-2 text-[10.5px] font-semibold text-slate-500 uppercase tracking-wide">${c.cite}</div>
         </div>
       `;
       lucide.createIcons();
+      if (key === 'volume') renderVolumeWorldMap();
     }
 
     function clearIntroConcept() {
@@ -1599,28 +1606,30 @@
         cite: 'McKercher et al. (2012) · n = 489',
         svg: `
           <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
-            <!-- Clipboard Survey icon -->
-            <g transform="translate(36, 26)">
-              <rect x="0" y="10" width="66" height="82" rx="10" fill="#f1f5f9" stroke="#0f172a" stroke-width="2.4"/>
-              <rect x="18" y="2" width="30" height="14" rx="5" fill="#0f172a"/>
-              <path d="M14,38 L20,44 L30,32 M38,39 H54 M14,58 L20,64 L30,52 M38,59 H54" stroke="#0f766e" stroke-width="3" fill="none" stroke-linecap="round"/>
-              <text x="33" y="108" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">Survey</text>
+            <!-- Top Row Left: Survey Clipboard -->
+            <g transform="translate(36, 16)">
+              <rect x="0" y="10" width="66" height="76" rx="10" fill="#f1f5f9" stroke="#0f172a" stroke-width="2.2"/>
+              <rect x="18" y="2" width="30" height="13" rx="5" fill="#0f172a"/>
+              <path d="M14,36 L20,42 L30,30 M38,37 H54 M14,56 L20,62 L30,50 M38,57 H54" stroke="#0f766e" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+              <text x="33" y="102" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a">Survey Data</text>
             </g>
-            <!-- Plus bridge -->
-            <circle cx="140" cy="76" r="18" fill="#0f766e"/>
-            <path d="M132,76 H148 M140,68 V84" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
-            <!-- GPS Logger satellite/phone icon -->
-            <g transform="translate(178, 26)">
-              <circle cx="33" cy="50" r="38" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.4"/>
-              <path d="M33,24 C21,24 13,34 13,46 C13,62 33,78 33,78 C33,78 53,62 53,46 C53,34 45,24 33,24 Z" fill="#0f766e"/>
-              <circle cx="33" cy="45" r="7" fill="#fff"/>
-              <text x="33" y="108" text-anchor="middle" font-size="9.5" font-weight="800" fill="#115e59">10s GPS</text>
+            <!-- Center Plus Icon -->
+            <circle cx="140" cy="64" r="17" fill="#0f766e"/>
+            <path d="M132,64 H148 M140,56 V72" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- Top Row Right: GPS Tracker -->
+            <g transform="translate(178, 16)">
+              <circle cx="33" cy="48" r="35" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.2"/>
+              <path d="M33,24 C22,24 14,33 14,44 C14,59 33,74 33,74 C33,74 52,59 52,44 C52,33 44,24 33,24 Z" fill="#0f766e"/>
+              <circle cx="33" cy="43" r="6.5" fill="#fff"/>
+              <text x="33" y="102" text-anchor="middle" font-size="9.5" font-weight="800" fill="#115e59">10-sec GPS</text>
             </g>
-            <!-- Converging downward arrow to big cohort badge -->
-            <path d="M140,94 L140,144" stroke="#0f172a" stroke-width="3" stroke-dasharray="5,4" class="anim-dash"/>
-            <circle cx="140" cy="172" r="42" fill="#0f172a" opacity="0.08" class="anim-pulse"/>
-            <text x="140" y="176" text-anchor="middle" font-size="22" font-weight="800" fill="#0f766e">n = 489</text>
-            <text x="140" y="196" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">HK Hotel Guests · Ground Truth</text>
+            <!-- Clean Connector Arrow Down -->
+            <line x1="140" y1="88" x2="140" y2="128" stroke="#0f172a" stroke-width="2.8" stroke-dasharray="5,4" class="anim-dash"/>
+            <polygon points="140,136 133,125 147,125" fill="#0f172a"/>
+            <!-- Crisp Solid Ground-Truth Badge (zero overlapping animation!) -->
+            <rect x="44" y="140" width="192" height="58" rx="14" fill="#0f172a"/>
+            <text x="140" y="166" text-anchor="middle" font-size="22" font-weight="800" fill="#5eead4">n = 489</text>
+            <text x="140" y="185" text-anchor="middle" font-size="9.5" font-weight="700" fill="#cbd5e1">HK Hotel Guests · Ground Truth</text>
           </svg>`
       },
       inference: {
@@ -1721,19 +1730,19 @@
         btn.style.boxShadow = btn.getAttribute('data-s2') === key ? '0 0 0 2.5px #fbbf24' : '';
       });
       const panel = document.getElementById('s2-visual-panel');
-      panel.className = 'lg:col-span-4 h-full bg-white rounded-3xl border border-slate-900/15 p-6 shadow-md flex flex-col justify-between overflow-hidden transition-all';
+      panel.className = 'lg:col-span-4 h-full bg-white rounded-3xl border border-slate-900/15 p-4 sm:p-5 shadow-md flex flex-col justify-between overflow-hidden transition-all';
       panel.innerHTML = `
         <div class="w-full flex items-center justify-between gap-2">
           <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-white" style="background:${c.color}">${c.badge}</span>
           <button type="button" onclick="clearS2Concept()" class="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center" title="Clear panel">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
         <div class="flex-1 min-h-0 w-full flex items-center justify-center my-2 svg-stage-bg">${c.svg}</div>
-        <div class="w-full pt-3 border-t border-slate-100 text-left max-h-[46%] overflow-y-auto">
-          <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${c.title}</div>
-          <p class="text-sm text-slate-700 mt-2 leading-relaxed">${c.desc}</p>
-          <div class="mt-3 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide">${c.cite}</div>
+        <div class="w-full pt-2.5 border-t border-slate-100 text-left shrink-0">
+          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">${c.title}</div>
+          <p class="text-[12.5px] text-slate-700 mt-1.5 leading-snug">${c.desc}</p>
+          <div class="mt-2 text-[10.5px] font-semibold text-slate-500 uppercase tracking-wide">${c.cite}</div>
         </div>
       `;
       lucide.createIcons();
@@ -1794,25 +1803,36 @@
         cite: 'Jin et al. (2026)',
         svg: `
           <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
-            <!-- Scroll / rule-based NLP -->
-            <g transform="translate(30, 68)">
+            <!-- Rule-based scroll / legacy NLP -->
+            <g transform="translate(20, 68)">
               <rect x="0" y="0" width="54" height="72" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
               <line x1="12" y1="22" x2="42" y2="22" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
               <line x1="12" y1="36" x2="36" y2="36" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
               <line x1="12" y1="50" x2="42" y2="50" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
-              <text x="27" y="90" text-anchor="middle" font-size="9" font-weight="800" fill="#475569">Rules</text>
+              <text x="27" y="90" text-anchor="middle" font-size="9" font-weight="800" fill="#475569">Rule-Based</text>
             </g>
-            <!-- Flowing arrow -->
-            <path d="M90,104 L138,104" stroke="#0369a1" stroke-width="3.5" stroke-dasharray="6,4" class="anim-dash"/>
-            <!-- Glowing LLM Spark Core -->
-            <circle cx="176" cy="104" r="46" fill="#0369a1" opacity="0.14" class="anim-pulse"/>
-            <circle cx="176" cy="104" r="30" fill="#0369a1"/>
-            <path d="M176,82 L182,98 L198,104 L182,110 L176,126 L170,110 L154,104 L170,98 Z" fill="#fde047"/>
-            <!-- 3 floating task badges -->
-            <circle cx="240" cy="48" r="18" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/><text x="240" y="54" text-anchor="middle" font-size="14">😊</text>
+            <!-- Animated arrow -->
+            <path d="M80,104 L118,104" stroke="#0369a1" stroke-width="3.2" stroke-dasharray="6,4" class="anim-dash"/>
+            <polygon points="124,104 114,98 114,110" fill="#0369a1"/>
+            <!-- Unmistakable AI / LLM Microchip Core -->
+            <g transform="translate(162, 104)">
+              <circle cx="0" cy="0" r="46" fill="#0369a1" opacity="0.12" class="anim-pulse"/>
+              <g stroke="#0369a1" stroke-width="2.8" stroke-linecap="round">
+                <line x1="-14" y1="-36" x2="-14" y2="-27"/><line x1="0" y1="-36" x2="0" y2="-27"/><line x1="14" y1="-36" x2="14" y2="-27"/>
+                <line x1="-14" y1="27" x2="-14" y2="36"/><line x1="0" y1="27" x2="0" y2="36"/><line x1="14" y1="27" x2="14" y2="36"/>
+                <line x1="-36" y1="-14" x2="-27" y2="-14"/><line x1="-36" y1="0" x2="-27" y2="0"/><line x1="-36" y1="14" x2="-27" y2="14"/>
+                <line x1="27" y1="-14" x2="36" y2="-14"/><line x1="27" y1="0" x2="36" y2="0"/><line x1="27" y1="14" x2="36" y2="14"/>
+              </g>
+              <rect x="-27" y="-27" width="54" height="54" rx="12" fill="#0369a1" stroke="#7dd3fc" stroke-width="2.2"/>
+              <text x="0" y="2" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">LLM</text>
+              <text x="0" y="16" text-anchor="middle" font-size="7.5" font-weight="700" fill="#bae6fd">GEN · AI</text>
+            </g>
+            <!-- Dashed rays to 3 downstream NLP task badges -->
+            <path d="M198,86 L224,58 M198,104 L228,104 M198,122 L224,150" stroke="#0369a1" stroke-width="2" stroke-dasharray="4,3" class="anim-dash"/>
+            <circle cx="244" cy="48" r="18" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.8"/><text x="244" y="54" text-anchor="middle" font-size="14">😊</text>
             <circle cx="248" cy="104" r="18" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8"/><text x="248" y="110" text-anchor="middle" font-size="14">🏷️</text>
-            <circle cx="240" cy="160" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.8"/><text x="240" y="166" text-anchor="middle" font-size="14">📍</text>
-            <text x="176" y="182" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0c4a6e">Sentiment · Themes · NER</text>
+            <circle cx="244" cy="160" r="18" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.8"/><text x="244" y="166" text-anchor="middle" font-size="14">📍</text>
+            <text x="162" y="188" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0c4a6e">Sentiment · Themes · NER</text>
           </svg>`
       },
       vlms: {
@@ -1864,13 +1884,41 @@
         desc: 'Because GenAI produces realistic text and imagery, distinguishing lived experience from synthetic artifacts is exceptionally hard—undermining authenticity, transparency, and trustworthiness when aggregating sentiment or geotags.',
         cite: 'Li et al. (2025) · OECD (2024)',
         svg: `
-          <svg viewBox="0 0 260 190" class="w-full h-60 sm:h-64">
-            <circle cx="96" cy="95" r="44" fill="#0f766e" opacity="0.22"/>
-            <circle cx="164" cy="95" r="44" fill="#be123c" opacity="0.24" class="anim-pulse"/>
-            <text x="72" y="99" text-anchor="middle" font-size="10" font-weight="800" fill="#115e59">UGC</text>
-            <text x="188" y="99" text-anchor="middle" font-size="10" font-weight="800" fill="#9f1239">AIGC</text>
-            <text x="130" y="99" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">?</text>
-            <text x="130" y="162" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">Blurred Evidential Basis</text>
+          <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
+            <!-- Left: Authentic Human UGC badge -->
+            <g transform="translate(52, 62)">
+              <circle cx="0" cy="0" r="28" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.4"/>
+              <text x="0" y="7" text-anchor="middle" font-size="22">🧑</text>
+              <text x="0" y="42" text-anchor="middle" font-size="9.5" font-weight="800" fill="#115e59">Human UGC</text>
+            </g>
+
+            <!-- Right: Unmistakable AI / LLM Microchip icon -->
+            <g transform="translate(228, 62)">
+              <circle cx="0" cy="0" r="32" fill="#be123c" opacity="0.12" class="anim-pulse"/>
+              <g stroke="#be123c" stroke-width="2.4" stroke-linecap="round">
+                <line x1="-10" y1="-26" x2="-10" y2="-19"/><line x1="0" y1="-26" x2="0" y2="-19"/><line x1="10" y1="-26" x2="10" y2="-19"/>
+                <line x1="-10" y1="19" x2="-10" y2="26"/><line x1="0" y1="19" x2="0" y2="26"/><line x1="10" y1="19" x2="10" y2="26"/>
+                <line x1="-26" y1="-10" x2="-19" y2="-10"/><line x1="-26" y1="0" x2="-19" y2="0"/><line x1="-26" y1="10" x2="-19" y2="10"/>
+                <line x1="19" y1="-10" x2="26" y2="-10"/><line x1="19" y1="0" x2="26" y2="0"/><line x1="19" y1="10" x2="26" y2="10"/>
+              </g>
+              <rect x="-19" y="-19" width="38" height="38" rx="9" fill="#9f1239" stroke="#fda4af" stroke-width="2"/>
+              <text x="0" y="2" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">AI</text>
+              <text x="0" y="13" text-anchor="middle" font-size="6.8" font-weight="700" fill="#fecdd3">LLM</text>
+              <text x="0" y="42" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9f1239">Synthetic AIGC</text>
+            </g>
+
+            <!-- Converging mixed streams into Blurred Overlap / Question Prism -->
+            <path d="M80,68 Q112,92 124,116" fill="none" stroke="#0f766e" stroke-width="2.8" stroke-dasharray="5,4" class="anim-dash"/>
+            <path d="M200,68 Q168,92 156,116" fill="none" stroke="#be123c" stroke-width="2.8" stroke-dasharray="5,4" class="anim-dash"/>
+
+            <!-- Mixing Overlap Zone -->
+            <circle cx="140" cy="130" r="24" fill="#fef3c7" stroke="#d97706" stroke-width="2.6"/>
+            <text x="140" y="136" text-anchor="middle" font-size="20" font-weight="800" fill="#92400e">?</text>
+
+            <!-- Distorted / Skewed Inference Output Wave -->
+            <path d="M140,154 L140,168" stroke="#d97706" stroke-width="2.5"/>
+            <path d="M46,184 Q92,168 118,188 T182,174 T234,186" fill="none" stroke="#d97706" stroke-width="2.6" stroke-dasharray="6,4" class="anim-dash"/>
+            <text x="140" y="206" text-anchor="middle" font-size="9.5" font-weight="800" fill="#92400e">Blurred Evidence · Skewed Inference</text>
           </svg>`
       },
       provenance: {
@@ -1998,23 +2046,77 @@
         desc: 'Three key threads: (1) shifting contexts along a trip cumulatively shape satisfaction; (2) dynamic social co-presence &amp; congestion alter momentary emotions and route choices; (3) encounter-driven models capture asymmetric tourist–resident exposure beyond aggregate ratios.',
         cite: 'Shoval et al. (2018) · Mashkov & Shoval (2025) · Ren et al. (2022–2026)',
         svg: `
-          <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
-            <!-- Dynamic moving traveler path with shifting context rings -->
-            <path d="M40,148 Q110,92 140,108 T240,68" fill="none" stroke="#86efac" stroke-width="4" stroke-dasharray="6,5" class="anim-dash"/>
-            <!-- Concentric co-presence aura around traveler -->
-            <circle cx="140" cy="108" r="68" fill="none" stroke="#15803d" stroke-width="1.5" stroke-dasharray="5,5" opacity="0.4"/>
-            <circle cx="140" cy="108" r="44" fill="#15803d" opacity="0.12" class="anim-pulse"/>
-            <!-- Central traveler silhouette -->
-            <circle cx="140" cy="100" r="10" fill="#15803d"/>
-            <path d="M126,124 Q140,108 154,124 Z" fill="#15803d"/>
-            <!-- Surrounding residents & tourists (co-presence dots) -->
-            <circle cx="96" cy="84" r="7" fill="#f59e0b"/>
-            <circle cx="182" cy="96" r="7" fill="#f59e0b"/>
-            <circle cx="158" cy="146" r="7" fill="#0ea5e9"/>
-            <circle cx="110" cy="142" r="6" fill="#be123c"/>
-            <!-- Sun/weather icon -->
-            <circle cx="222" cy="36" r="10" fill="#facc15"/>
-            <text x="140" y="200" text-anchor="middle" font-size="9.5" font-weight="800" fill="#15803d">Moving Contexts · Crowding · Exposure</text>
+          <svg viewBox="0 0 300 226" class="w-full h-60 sm:h-64">
+            <!-- Dynamic traveler path sweeping across the frame -->
+            <path d="M22,158 Q94,96 150,112 T278,66" fill="none" stroke="#86efac" stroke-width="3.6" stroke-dasharray="7,5" class="anim-dash"/>
+
+            <!-- Shifting concentric context rings around traveler -->
+            <circle cx="150" cy="112" r="76" fill="none" stroke="#15803d" stroke-width="1.4" stroke-dasharray="5,5" opacity="0.40"/>
+            <circle cx="150" cy="112" r="48" fill="#15803d" opacity="0.10" class="anim-pulse"/>
+            <circle cx="150" cy="112" r="48" fill="none" stroke="#15803d" stroke-width="1.5" opacity="0.45"/>
+
+            <!-- Soft radial links from traveler to each surrounding context -->
+            <line x1="130" y1="92" x2="76" y2="56" stroke="#d97706" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.7"/>
+            <line x1="170" y1="92" x2="224" y2="56" stroke="#0369a1" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.7"/>
+            <line x1="130" y1="132" x2="76" y2="164" stroke="#be123c" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.7"/>
+            <line x1="170" y1="132" x2="224" y2="164" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="3,3" opacity="0.7"/>
+
+            <!-- CENTER: Pure-vector walking traveler with backpack (no emoji ambiguity!) -->
+            <g transform="translate(150, 112)">
+              <circle cx="0" cy="0" r="30" fill="#15803d" stroke="#bbf7d0" stroke-width="3"/>
+              <!-- Head -->
+              <circle cx="2" cy="-13" r="5.2" fill="#ffffff"/>
+              <!-- Backpack on back -->
+              <rect x="-13" y="-6" width="9" height="14" rx="3" fill="#fde047"/>
+              <!-- Torso -->
+              <line x1="1" y1="-6" x2="-1" y2="7" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>
+              <!-- Striding legs -->
+              <line x1="-1" y1="7" x2="-8" y2="19" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+              <line x1="-1" y1="7" x2="8" y2="18" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+              <!-- Swinging arm -->
+              <line x1="1" y1="-2" x2="11" y2="5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+            </g>
+            <text x="150" y="155" text-anchor="middle" font-size="8.5" font-weight="800" fill="#14532d">TRAVELER</text>
+
+            <!-- TOP-LEFT: Vector Sun (Weather) -->
+            <g transform="translate(64, 48)">
+              <circle cx="0" cy="0" r="21" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+              <circle cx="0" cy="0" r="6.5" fill="#d97706"/>
+              <g stroke="#d97706" stroke-width="2" stroke-linecap="round">
+                <line x1="0" y1="-12" x2="0" y2="-9"/><line x1="0" y1="9" x2="0" y2="12"/>
+                <line x1="-12" y1="0" x2="-9" y2="0"/><line x1="9" y1="0" x2="12" y2="0"/>
+                <line x1="-8.5" y1="-8.5" x2="-6.5" y2="-6.5"/><line x1="6.5" y1="6.5" x2="8.5" y2="8.5"/>
+                <line x1="8.5" y1="-8.5" x2="6.5" y2="-6.5"/><line x1="-6.5" y1="6.5" x2="-8.5" y2="8.5"/>
+              </g>
+              <text x="0" y="34" text-anchor="middle" font-size="8.8" font-weight="800" fill="#92400e">Weather</text>
+            </g>
+
+            <!-- TOP-RIGHT: Vector Skyline (Streetscape) -->
+            <g transform="translate(236, 48)">
+              <circle cx="0" cy="0" r="21" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+              <rect x="-11" y="-2" width="6" height="12" rx="1" fill="#0369a1"/>
+              <rect x="-3" y="-10" width="7" height="20" rx="1" fill="#0284c7"/>
+              <rect x="6" y="-5" width="6" height="15" rx="1" fill="#0369a1"/>
+              <text x="0" y="34" text-anchor="middle" font-size="8.8" font-weight="800" fill="#0c4a6e">Streetscape</text>
+            </g>
+
+            <!-- BOTTOM-LEFT: Vector 3-Person Crowd (Crowding) -->
+            <g transform="translate(64, 170)">
+              <circle cx="0" cy="0" r="21" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/>
+              <circle cx="-7" cy="-4" r="3" fill="#be123c"/><path d="M-12,7 Q-7,0 -2,7 Z" fill="#be123c"/>
+              <circle cx="7" cy="-4" r="3" fill="#be123c"/><path d="M2,7 Q7,0 12,7 Z" fill="#be123c"/>
+              <circle cx="0" cy="-1" r="3.4" fill="#9f1239"/><path d="M-6,10 Q0,2 6,10 Z" fill="#9f1239"/>
+              <text x="0" y="34" text-anchor="middle" font-size="8.8" font-weight="800" fill="#9f1239">Crowding</text>
+            </g>
+
+            <!-- BOTTOM-RIGHT: Vector House (Residents) -->
+            <g transform="translate(236, 170)">
+              <circle cx="0" cy="0" r="21" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+              <polygon points="0,-10 -11,0 11,0" fill="#0f766e"/>
+              <rect x="-8" y="0" width="16" height="10" rx="1" fill="#0f766e"/>
+              <rect x="-2.5" y="4" width="5" height="6" fill="#ccfbf1"/>
+              <text x="0" y="34" text-anchor="middle" font-size="8.8" font-weight="800" fill="#115e59">Residents</text>
+            </g>
           </svg>`
       },
       mental: {
@@ -2049,19 +2151,48 @@
         desc: 'Tourism geography uniquely demands adapting and extending absolute, relational, relative, and mental/virtual representations into one unified GIS framework—treating perception and virtual space as active forces that redirect real flows.',
         cite: 'Shaw & Sui (2021) · Section 4 (pp. 6–9)',
         svg: `
-          <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
-            <!-- Stacked isometric diamond spatial layers -->
-            <polygon points="140,144 226,170 140,196 54,170" fill="#1e3a5f" opacity="0.92"/>
-            <polygon points="140,110 226,136 140,162 54,136" fill="#0f766e" opacity="0.88"/>
-            <polygon points="140,76 226,102 140,128 54,102" fill="#15803d" opacity="0.86"/>
-            <polygon points="140,42 226,68 140,94 54,68" fill="#6d28d9" opacity="0.86"/>
-            <!-- Vertical glowing spine linking all 4 spaces -->
-            <line x1="140" y1="30" x2="140" y2="180" stroke="#fde047" stroke-width="3" stroke-dasharray="5,4" class="anim-dash"/>
-            <circle cx="140" cy="30" r="6" fill="#fde047"/>
-            <text x="234" y="173" font-size="8.5" font-weight="800" fill="#1e3a5f">Abs</text>
-            <text x="234" y="139" font-size="8.5" font-weight="800" fill="#0f766e">Rel</text>
-            <text x="234" y="105" font-size="8.5" font-weight="800" fill="#15803d">Rlt</text>
-            <text x="234" y="71" font-size="8.5" font-weight="800" fill="#6d28d9">Mnt</text>
+          <svg viewBox="0 0 320 228" class="w-full h-60 sm:h-64">
+            <!-- LAYER 1 (Bottom): ABSOLUTE SPACE — Coordinate Grid + Fixed Pins -->
+            <polygon points="104,158 190,184 104,210 18,184" fill="#1e3a5f" stroke="#93c5fd" stroke-width="1.2" opacity="0.95"/>
+            <g stroke="#bfdbfe" stroke-width="0.9" opacity="0.45">
+              <line x1="61" y1="171" x2="147" y2="197"/>
+              <line x1="147" y1="171" x2="61" y2="197"/>
+            </g>
+            <circle cx="76" cy="184" r="3.5" fill="#fde047"/>
+            <circle cx="132" cy="181" r="3.5" fill="#93c5fd"/>
+            <circle cx="104" cy="196" r="3" fill="#fff"/>
+            <line x1="190" y1="184" x2="206" y2="184" stroke="#1e3a5f" stroke-width="1.6"/>
+            <text x="211" y="187" font-size="10.5" font-weight="800" fill="#1e3a5f">Absolute Space</text>
+
+            <!-- LAYER 2: RELATIONAL SPACE — OD Curved Flow Arcs -->
+            <polygon points="104,116 190,142 104,168 18,142" fill="#0f766e" stroke="#5eead4" stroke-width="1.2" opacity="0.93"/>
+            <path d="M56,144 Q104,116 154,140" fill="none" stroke="#fef08a" stroke-width="2.4" stroke-dasharray="4,3" class="anim-dash"/>
+            <path d="M74,152 Q112,134 148,148" fill="none" stroke="#99f6e4" stroke-width="1.8" stroke-dasharray="3,3" class="anim-dash"/>
+            <circle cx="56" cy="144" r="4" fill="#fef08a"/>
+            <circle cx="154" cy="140" r="4.5" fill="#fef08a"/>
+            <line x1="190" y1="142" x2="206" y2="142" stroke="#0f766e" stroke-width="1.6"/>
+            <text x="211" y="145" font-size="10.5" font-weight="800" fill="#0f766e">Relational Space</text>
+
+            <!-- LAYER 3: RELATIVE SPACE — Concentric Co-Presence & Crowding Rings -->
+            <polygon points="104,74 190,100 104,126 18,100" fill="#15803d" stroke="#86efac" stroke-width="1.2" opacity="0.92"/>
+            <ellipse cx="104" cy="100" rx="34" ry="12" fill="none" stroke="#dcfce7" stroke-width="1.3" stroke-dasharray="3,3"/>
+            <ellipse cx="104" cy="100" rx="18" ry="6.5" fill="#bbf7d0" opacity="0.4" class="anim-pulse"/>
+            <circle cx="104" cy="100" r="4" fill="#ffffff"/>
+            <circle cx="80" cy="96" r="2.8" fill="#fde047"/>
+            <circle cx="128" cy="104" r="2.8" fill="#38bdf8"/>
+            <line x1="190" y1="100" x2="206" y2="100" stroke="#15803d" stroke-width="1.6"/>
+            <text x="211" y="103" font-size="10.5" font-weight="800" fill="#15803d">Relative Space</text>
+
+            <!-- LAYER 4 (Top): MENTAL & VIRTUAL SPACE — Perception Ripples & AI Spark -->
+            <polygon points="104,32 190,58 104,84 18,58" fill="#6d28d9" stroke="#ddd6fe" stroke-width="1.3" opacity="0.92"/>
+            <ellipse cx="104" cy="58" rx="30" ry="10.5" fill="none" stroke="#e9d5ff" stroke-width="1.4" opacity="0.65" class="anim-pulse"/>
+            <path d="M104,46 L107,55 L116,58 L107,61 L104,70 L101,61 L92,58 L101,55 Z" fill="#fde047"/>
+            <line x1="190" y1="58" x2="206" y2="58" stroke="#6d28d9" stroke-width="1.6"/>
+            <text x="211" y="61" font-size="10.5" font-weight="800" fill="#6d28d9">Mental &amp; Virtual</text>
+
+            <!-- Vertical luminous axis uniting all four spatial layers -->
+            <line x1="104" y1="18" x2="104" y2="196" stroke="#fde047" stroke-width="2.2" stroke-dasharray="4,4" opacity="0.85" class="anim-dash"/>
+            <circle cx="104" cy="18" r="5" fill="#fde047"/>
           </svg>`
       }
     };
@@ -2073,19 +2204,19 @@
         btn.style.boxShadow = btn.getAttribute(attrName) === key ? '0 0 0 2.5px #fbbf24' : '';
       });
       const panel = document.getElementById(panelId);
-      panel.className = 'lg:col-span-4 h-full bg-white rounded-3xl border border-slate-900/15 p-6 shadow-md flex flex-col justify-between overflow-hidden transition-all';
+      panel.className = 'lg:col-span-4 h-full bg-white rounded-3xl border border-slate-900/15 p-4 sm:p-5 shadow-md flex flex-col justify-between overflow-hidden transition-all';
       panel.innerHTML = `
         <div class="w-full flex items-center justify-between gap-2">
           <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-white" style="background:${c.color}">${c.badge}</span>
           <button type="button" onclick="${clearFnName}()" class="w-6 h-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center" title="Clear panel">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
         <div class="flex-1 min-h-0 w-full flex items-center justify-center my-2 svg-stage-bg">${c.svg}</div>
-        <div class="w-full pt-3 border-t border-slate-100 text-left max-h-[46%] overflow-y-auto">
-          <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${c.title}</div>
-          <p class="text-sm text-slate-700 mt-2 leading-relaxed">${c.desc}</p>
-          <div class="mt-3 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wide">${c.cite}</div>
+        <div class="w-full pt-2.5 border-t border-slate-100 text-left shrink-0">
+          <div class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">${c.title}</div>
+          <p class="text-[12.5px] text-slate-700 mt-1.5 leading-snug">${c.desc}</p>
+          <div class="mt-2 text-[10.5px] font-semibold text-slate-500 uppercase tracking-wide">${c.cite}</div>
         </div>
       `;
       lucide.createIcons();
@@ -2148,8 +2279,8 @@
           </svg>`
       },
       macro_gis: {
-        badge: 'Direction 2 · Macro GIS', color: '#0369a1', title: 'AI Spatial Interaction Models',
-        desc: 'Establish clear data agendas identifying continuous bilateral visitor and expenditure datasets—then leverage AI-empowered spatial interaction models to capture nonlinear environmental, infrastructural, and geopolitical drivers including carbon footprint accounting.',
+        badge: 'Relational Space · Macro', color: '#0369a1', title: 'Macro-Level Flows &amp; Shocks',
+        desc: 'Incomplete bilateral statistics (especially in emerging regions) hinder monitoring global flows for carbon accounting. Amid climate shifts, pandemics, geopolitics, cross-border living &amp; digital nomadism, future work needs continuous regional data agendas and AI-empowered spatial interaction models.',
         cite: 'Lenzen et al. (2018) · Simini et al. (2021)',
         svg: `
           <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
@@ -2166,8 +2297,8 @@
           </svg>`
       },
       micro_gis: {
-        badge: 'Direction 2 · Micro GIS', color: '#15803d', title: 'Privacy-Safe Individual Sensing',
-        desc: 'Identify which individual-level data—mobile trajectories, wearable sensing, and experience sampling surveys—can be collected at scale under privacy safeguards to represent shifting environments, crowding fluctuations, and resident exposure.',
+        badge: 'Relative Space · Micro', color: '#15803d', title: 'Micro-Level Contexts &amp; Exposure',
+        desc: 'Visitor totals and post-trip surveys miss shifting surroundings along the way—cumulative momentary experiences, crowding along shared routes, and uneven resident exposure. Future work should identify scalable mobile trajectories, wearable sensing &amp; experience sampling under privacy safeguards.',
         cite: 'Concluding Remarks (pp. 10–11)',
         svg: `
           <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
@@ -2183,8 +2314,8 @@
           </svg>`
       },
       digital_gis: {
-        badge: 'Direction 2 · Digital → Physical', color: '#6d28d9', title: 'Capacity-Aware Recommendations',
-        desc: 'Anchor social media posts, reviews, search records, and systematically elicited AI responses to specific places. LLMs and multimodal AI extract perceptions at scale to inform spatially aware recommendation systems that respect destination capacity and crowding.',
+        badge: 'Virtual Space · Digital', color: '#6d28d9', title: 'Digital Perceptions → Physical Place',
+        desc: 'Online perceptions shift rapidly, stay loosely linked to places, and personalized AI recommendations remain largely invisible. Future work should geo-anchor social media, reviews, search &amp; elicited AI responses—using LLMs/multimodal AI to power capacity-aware recommendations.',
         cite: 'Concluding Remarks (p. 11)',
         svg: `
           <svg viewBox="0 0 280 220" class="w-full h-60 sm:h-64">
@@ -2213,13 +2344,118 @@
 
     document.getElementById('btn-prev').addEventListener('click', () => goPage(curPage - 1));
     document.getElementById('btn-next').addEventListener('click', () => goPage(curPage + 1));
+    const absModal = document.getElementById('abstract-modal');
+    const openAbsBtn = document.getElementById('btn-open-abstract');
+    const closeAbsBtn = document.getElementById('btn-close-abstract');
+    if (openAbsBtn && absModal) {
+      openAbsBtn.addEventListener('click', () => absModal.classList.remove('hidden'));
+    }
+    if (closeAbsBtn && absModal) {
+      closeAbsBtn.addEventListener('click', () => absModal.classList.add('hidden'));
+    }
+    if (absModal) {
+      absModal.addEventListener('click', (e) => {
+        if (e.target === absModal) absModal.classList.add('hidden');
+      });
+    }
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && absModal && !absModal.classList.contains('hidden')) {
+        absModal.classList.add('hidden');
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goPage(curPage + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); goPage(curPage - 1); }
     });
 
     renderNavAndDots();
     renderBigVs();
+    let worldAtlasCache = null;
+
+    async function renderVolumeWorldMap() {
+      const svgEl = document.getElementById('volume-world-map');
+      if (!svgEl || typeof d3 === 'undefined' || typeof topojson === 'undefined') return;
+
+      if (!worldAtlasCache) {
+        try {
+          const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+          worldAtlasCache = await res.json();
+        } catch (err) {
+          svgEl.innerHTML = '<text x="180" y="98" text-anchor="middle" font-size="11" fill="#475569">World map unavailable offline</text>';
+          return;
+        }
+      }
+
+      const countries = topojson.feature(worldAtlasCache, worldAtlasCache.objects.countries);
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+
+      const W = 360, H = 196;
+      const projection = d3.geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], countries);
+      const path = d3.geoPath(projection);
+
+      // Soft ocean background
+      svg.append('rect').attr('width', W).attr('height', H).attr('rx', 12).attr('fill', '#e0f2fe');
+
+      const g = svg.append('g');
+
+      // 1. NATIONAL SCALE — pulsing highlighted country polygons (China, USA, France, Australia)
+      const natIds = new Set(['156', '840', '250', '036']);
+      g.selectAll('path.country')
+        .data(countries.features)
+        .join('path')
+        .attr('class', d => natIds.has(String(d.id)) ? 'country anim-pulse' : 'country')
+        .attr('d', path)
+        .attr('fill', d => natIds.has(String(d.id)) ? '#f59e0b' : '#cbd5e1')
+        .attr('fill-opacity', d => natIds.has(String(d.id)) ? 0.78 : 0.92)
+        .attr('stroke', d => natIds.has(String(d.id)) ? '#b45309' : '#ffffff')
+        .attr('stroke-width', d => natIds.has(String(d.id)) ? 0.7 : 0.4);
+
+      // 2. REGIONAL SCALE — animated dashed multi-city regional rings (Europe, East Asia, N. America)
+      const regions = [
+        { lon: 10, lat: 50, r: 22 },
+        { lon: 114, lat: 30, r: 25 },
+        { lon: -96, lat: 40, r: 27 }
+      ];
+      regions.forEach(rg => {
+        const [cx, cy] = projection([rg.lon, rg.lat]);
+        g.append('circle')
+          .attr('cx', cx).attr('cy', cy).attr('r', rg.r)
+          .attr('fill', 'rgba(2, 132, 199, 0.16)')
+          .attr('stroke', '#0284c7')
+          .attr('stroke-width', 1.7)
+          .attr('stroke-dasharray', '5,3')
+          .attr('class', 'anim-dash');
+      });
+
+      // Subtle animated inter-regional global arc connecting the 3 regions
+      const [eX, eY] = projection([10, 50]);
+      const [aX, aY] = projection([114, 30]);
+      const [nX, nY] = projection([-96, 40]);
+      g.append('path')
+        .attr('d', `M${nX},${nY} Q${(nX + eX) / 2},${Math.min(nY, eY) - 34} ${eX},${eY}`)
+        .attr('fill', 'none').attr('stroke', '#0f766e').attr('stroke-width', 1.4)
+        .attr('stroke-dasharray', '4,4').attr('opacity', 0.65).attr('class', 'anim-dash');
+      g.append('path')
+        .attr('d', `M${eX},${eY} Q${(eX + aX) / 2},${Math.min(eY, aY) - 24} ${aX},${aY}`)
+        .attr('fill', 'none').attr('stroke', '#0f766e').attr('stroke-width', 1.4)
+        .attr('stroke-dasharray', '4,4').attr('opacity', 0.65).attr('class', 'anim-dash');
+
+      // 3. CITY SCALE — vivid pulsing pinpoint markers (Hong Kong, Tokyo, London, New York, Paris, Sydney)
+      const cities = [
+        [114.17, 22.32], [139.69, 35.69], [-0.12, 51.51],
+        [-74.00, 40.71], [2.35, 48.86], [151.21, -33.87]
+      ];
+      cities.forEach(([lon, lat]) => {
+        const [cx, cy] = projection([lon, lat]);
+        g.append('circle')
+          .attr('cx', cx).attr('cy', cy).attr('r', 8.5)
+          .attr('fill', '#0d9488').attr('opacity', 0.34).attr('class', 'anim-pulse');
+        g.append('circle')
+          .attr('cx', cx).attr('cy', cy).attr('r', 3.4)
+          .attr('fill', '#0f766e').attr('stroke', '#ffffff').attr('stroke-width', 1.1);
+      });
+    }
+
     showIntroConcept('volume');
     showS2Concept('segmented');
     showS3Concept('modalities');
